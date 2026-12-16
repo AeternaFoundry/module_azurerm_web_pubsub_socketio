@@ -101,10 +101,18 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.web_pubsub_socketios : (
+        length(trimspace(v.location)) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.web_pubsub_socketios : (
         contains(["Free_F1", "Standard_S1", "Premium_P1", "Premium_P2"], v.sku.name)
       )
     ])
-    error_message = "must be one of: Free_F1, Standard_S1, Premium_P1, Premium_P2"
+    error_message = "must be one of: \"Free_F1\", \"Standard_S1\", \"Premium_P1\", \"Premium_P2\""
   }
   validation {
     condition = alltrue([
@@ -120,7 +128,15 @@ EOT
         v.identity == null || (contains(["UserAssigned", "SystemAssigned"], v.identity.type))
       )
     ])
-    error_message = "must be one of: UserAssigned, SystemAssigned"
+    error_message = "must be one of: \"UserAssigned\", \"SystemAssigned\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.web_pubsub_socketios : (
+        v.identity == null || (v.identity.identity_ids == null || (alltrue([for x in v.identity.identity_ids : can(regex("^(/[^/]+/[^/]+)+$", x))])))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -128,7 +144,7 @@ EOT
         v.public_network_access == null || (contains(["Enabled", "Disabled"], v.public_network_access))
       )
     ])
-    error_message = "must be one of: Enabled, Disabled"
+    error_message = "must be one of: \"Enabled\", \"Disabled\""
   }
   validation {
     condition = alltrue([
@@ -136,7 +152,7 @@ EOT
         v.service_mode == null || (contains(["Default", "Serverless"], v.service_mode))
       )
     ])
-    error_message = "must be one of: Default, Serverless"
+    error_message = "must be one of: \"Default\", \"Serverless\""
   }
   validation {
     condition = alltrue([
@@ -146,6 +162,6 @@ EOT
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 6 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 3 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
